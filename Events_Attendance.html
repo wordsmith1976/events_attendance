@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Student Selection</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f4f8;
+      color: #2d3748;
+    }
+
+    header {
+      background: #1a56db;
+      color: white;
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+
+    header h1 { font-size: 1.4rem; font-weight: 600; }
+    header span { font-size: 0.9rem; opacity: 0.85; }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 32px;
+      background: white;
+      border-bottom: 1px solid #e2e8f0;
+      flex-wrap: wrap;
+    }
+
+    .toolbar label { font-size: 0.85rem; font-weight: 600; color: #4a5568; }
+
+    .toolbar select, .toolbar input[type="text"] {
+      border: 1px solid #cbd5e0;
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-size: 0.875rem;
+      background: #f7fafc;
+      color: #2d3748;
+      min-width: 140px;
+    }
+
+    .toolbar select:focus, .toolbar input:focus {
+      outline: none;
+      border-color: #1a56db;
+      background: white;
+    }
+
+    .selection-info {
+      margin-left: auto;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #1a56db;
+      background: #ebf4ff;
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 1px solid #bee3f8;
+    }
+
+    .container { padding: 24px 32px; }
+
+    .card {
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      overflow: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+
+    thead th {
+      background: #1a56db;
+      color: white;
+      padding: 12px 16px;
+      text-align: left;
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    thead th:last-child { text-align: center; width: 80px; }
+
+    tbody tr { border-bottom: 1px solid #f0f4f8; transition: background 0.15s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: #ebf4ff; }
+    tbody tr.selected-row { background: #dbeafe; }
+
+    tbody td { padding: 11px 16px; vertical-align: middle; }
+    tbody td:last-child { text-align: center; }
+
+    .program-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .batch-badge {
+      display: inline-block;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      text-align: center;
+      line-height: 26px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    /* Program colours */
+    .prog-cabin { background: #fef3c7; color: #92400e; }
+    .prog-cruise { background: #d1fae5; color: #065f46; }
+    .prog-cs { background: #ede9fe; color: #4c1d95; }
+    .prog-dipbak { background: #fce7f3; color: #9d174d; }
+    .prog-diphts { background: #ffedd5; color: #9a3412; }
+    .prog-hs { background: #e0f2fe; color: #075985; }
+    .prog-msc { background: #f0fdf4; color: #14532d; }
+
+    .batch-a { background: #e0e7ff; color: #3730a3; }
+    .batch-b { background: #fce7f3; color: #9d174d; }
+
+    input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+      accent-color: #1a56db;
+    }
+
+    .no-results {
+      text-align: center;
+      padding: 48px;
+      color: #a0aec0;
+      font-size: 0.95rem;
+    }
+
+    /* Footer / actions */
+    .footer-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: white;
+      border-top: 1px solid #e2e8f0;
+      padding: 14px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 -2px 12px rgba(0,0,0,0.07);
+      z-index: 100;
+      gap: 12px;
+    }
+
+    .footer-left { font-size: 0.85rem; color: #718096; }
+    .footer-left strong { color: #2d3748; }
+
+    .btn {
+      padding: 10px 24px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-primary {
+      background: #1a56db;
+      color: white;
+    }
+    .btn-primary:hover { background: #1e40af; transform: translateY(-1px); }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: #4a5568;
+    }
+    .btn-secondary:hover { background: #cbd5e0; }
+
+    .btn-green {
+      background: #059669;
+      color: white;
+    }
+    .btn-green:hover { background: #047857; transform: translateY(-1px); }
+
+    .btn-outline {
+      background: white;
+      color: #1a56db;
+      border: 2px solid #1a56db;
+    }
+    .btn-outline:hover { background: #ebf4ff; }
+
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    /* Results screen */
+    #results-screen { display: none; }
+
+    .results-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 32px;
+      background: white;
+      border-bottom: 1px solid #e2e8f0;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .results-header h2 { font-size: 1.1rem; color: #2d3748; }
+    .results-header .count-badge {
+      background: #1a56db;
+      color: white;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .results-actions { display: flex; gap: 10px; }
+
+    .scroll-wrapper {
+      overflow-x: auto;
+    }
+
+    /* Spacer for fixed footer */
+    .footer-spacer { height: 72px; }
+
+    /* Select-all row */
+    .select-all-row td {
+      background: #f7fafc;
+      font-size: 0.8rem;
+      color: #4a5568;
+      font-weight: 600;
+      border-bottom: 2px solid #e2e8f0 !important;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ========== SELECTION SCREEN ========== -->
+<div id="selection-screen">
+
+  <header>
+    <div>
+      <h1>🎓 Student Selection Portal</h1>
+      <span>Select students and click Done to proceed</span>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <label>Program:</label>
+    <select id="filter-program">
+      <option value="">All Programs</option>
+    </select>
+
+    <label>Semester:</label>
+    <select id="filter-semester">
+      <option value="">All Semesters</option>
+    </select>
+
+    <label>Batch:</label>
+    <select id="filter-batch">
+      <option value="">All Batches</option>
+    </select>
+
+    <label>Search:</label>
+    <input type="text" id="filter-search" placeholder="Search by name…" />
+
+    <button class="btn btn-secondary" onclick="clearFilters()">Clear Filters</button>
+
+    <div class="selection-info" id="sel-count-badge">0 selected</div>
+  </div>
+
+  <div class="container">
+    <div class="card">
+      <div class="scroll-wrapper">
+        <table id="main-table">
+          <thead>
+            <tr>
+              <th>Program</th>
+              <th>Semester</th>
+              <th>Batch</th>
+              <th>Roll No.</th>
+              <th>Full Name</th>
+              <th>
+                <input type="checkbox" id="select-all-visible" title="Select/Deselect all visible" onchange="toggleAllVisible(this.checked)" />
+              </th>
+            </tr>
+          </thead>
+          <tbody id="table-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="footer-spacer"></div>
+  </div>
+
+  <div class="footer-bar">
+    <div class="footer-left">
+      Showing <strong id="visible-count">0</strong> of <strong>279</strong> students
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn btn-secondary" onclick="clearSelection()">Clear Selection</button>
+      <button class="btn btn-primary" id="done-btn" onclick="showResults()" disabled>Done ✓</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ========== RESULTS SCREEN ========== -->
+<div id="results-screen">
+
+  <header>
+    <div>
+      <h1>✅ Selected Students</h1>
+      <span>Review your selection below</span>
+    </div>
+  </header>
+
+  <div class="results-header">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <h2>Selected Students List</h2>
+      <span class="count-badge" id="results-count-badge">0 students</span>
+    </div>
+    <div class="results-actions">
+      <button class="btn btn-outline" onclick="goBack()">← Back to Selection</button>
+      <button class="btn btn-green" onclick="exportToExcel()">⬇ Export to Excel</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="card">
+      <div class="scroll-wrapper">
+        <table id="results-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Program</th>
+              <th>Semester</th>
+              <th>Batch</th>
+              <th>Roll No.</th>
+              <th>Full Name</th>
+            </tr>
+          </thead>
+          <tbody id="results-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="footer-spacer"></div>
+  </div>
+
+</div>
+
+<script>
+const STUDENTS = [{"Program":"Cabin Crew","Semester":2,"Batch":"A","Roll Number":1,"Full name":"Ananya Dalvi"},{"Program":"Cabin Crew","Semester":2,"Batch":"A","Roll Number":2,"Full name":"Vidya Dandgule"},{"Program":"Cabin Crew","Semester":2,"Batch":"A","Roll Number":3,"Full name":"Sharwari Gavade"},{"Program":"Cabin Crew","Semester":2,"Batch":"A","Roll Number":4,"Full name":"Gokul Dasan"},{"Program":"Cabin Crew","Semester":2,"Batch":"A","Roll Number":5,"Full name":"Anu Gupta"},{"Program":"Cabin Crew","Semester":2,"Batch":"A","Roll Number":6,"Full name":"Tanishka Gupta"},{"Program":"Cabin Crew","Semester":2,"Batch":"A","Roll Number":7,"Full name":"Aniket Ingle"},{"Program":"Cabin Crew","Semester":2,"Batch":"A","Roll Number":8,"Full name":"Shreya Jagtap"},{"Program":"Cabin Crew","Semester":2,"Batch":"A","Roll Number":9,"Full name":"Swapnali Jagtap"},{"Program":"Cabin Crew","Semester":2,"Batch":"A","Roll Number":10,"Full name":"Tanaya Joshi"},{"Program":"Cabin Crew","Semester":2,"Batch":"A","Roll Number":11,"Full name":"Shreya Katke"},{"Program":"Cabin Crew","Semester":2,"Batch":"A","Roll Number":12,"Full name":"Sanampreet Kaur"},{"Program":"Cabin Crew","Semester":2,"Batch":"A","Roll Number":13,"Full name":"Khushi Devi Jaiswal"},{"Program":"Cabin Crew","Semester":2,"Batch":"A","Roll Number":14,"Full name":"Prachi Madhavi"},{"Program":"Cabin Crew","Semester":2,"Batch":"A","Roll Number":15,"Full name":"Omkar Mane"},{"Program":"Cabin Crew","Semester":2,"Batch":"A","Roll Number":16,"Full name":"Samiksha Mhatre"},{"Program":"Cabin Crew","Semester":2,"Batch":"A","Roll Number":17,"Full name":"Kirti Naik"},{"Program":"Cabin Crew","Semester":2,"Batch":"A","Roll Number":18,"Full name":"Shravni Naik"},{"Program":"Cabin Crew","Semester":2,"Batch":"A","Roll Number":19,"Full name":"Srushti Nikam"},{"Program":"Cabin Crew","Semester":2,"Batch":"A","Roll Number":20,"Full name":"Sahil Pande"},{"Program":"Cabin Crew","Semester":2,"Batch":"B","Roll Number":21,"Full name":"Sakshi Pasalkar"},{"Program":"Cabin Crew","Semester":2,"Batch":"B","Roll Number":22,"Full name":"Swaliha Pathan"},{"Program":"Cabin Crew","Semester":2,"Batch":"B","Roll Number":23,"Full name":"Shrushti Patil"},{"Program":"Cabin Crew","Semester":2,"Batch":"B","Roll Number":24,"Full name":"Siddhi Patil"},{"Program":"Cabin Crew","Semester":2,"Batch":"B","Roll Number":25,"Full name":"Sonali Patil"},{"Program":"Cabin Crew","Semester":2,"Batch":"B","Roll Number":26,"Full name":"Vidhita Patil"},{"Program":"Cabin Crew","Semester":2,"Batch":"B","Roll Number":27,"Full name":"Nidhi Pawar"},{"Program":"Cabin Crew","Semester":2,"Batch":"B","Roll Number":28,"Full name":"Prachi Chavan"},{"Program":"Cabin Crew","Semester":2,"Batch":"B","Roll Number":29,"Full name":"Mohammad Shaikh"},{"Program":"Cabin Crew","Semester":2,"Batch":"B","Roll Number":30,"Full name":"Riya Mehetar"},{"Program":"Cabin Crew","Semester":2,"Batch":"B","Roll Number":31,"Full name":"Riya Sakpal"},{"Program":"Cabin Crew","Semester":2,"Batch":"B","Roll Number":32,"Full name":"Sameeksha Lalge"},{"Program":"Cabin Crew","Semester":2,"Batch":"B","Roll Number":33,"Full name":"Mohammad Shaikh"},{"Program":"Cabin Crew","Semester":2,"Batch":"B","Roll Number":34,"Full name":"Janvhi Shinde"},{"Program":"Cabin Crew","Semester":2,"Batch":"B","Roll Number":35,"Full name":"Aashika Sreenivasan"},{"Program":"Cabin Crew","Semester":2,"Batch":"B","Roll Number":36,"Full name":"Pratiksha Tambe"},{"Program":"Cabin Crew","Semester":2,"Batch":"B","Roll Number":37,"Full name":"Sejal Vishwakarma"},{"Program":"Cabin Crew","Semester":2,"Batch":"B","Roll Number":38,"Full name":"Saniya Choudhury"},{"Program":"Cabin Crew","Semester":2,"Batch":"B","Roll Number":39,"Full name":"Samiksha Kamble"},{"Program":"Cabin Crew","Semester":2,"Batch":"B","Roll Number":40,"Full name":"Saniya Pathan"},{"Program":"Cabin Crew","Semester":2,"Batch":"B","Roll Number":41,"Full name":"Vaishnavi Navase"},{"Program":"Cabin Crew","Semester":2,"Batch":"B","Roll Number":42,"Full name":"Bhoomi Singh"},{"Program":"Cabin Crew","Semester":2,"Batch":"B","Roll Number":43,"Full name":"Hashpreet Harjai"},{"Program":"Cruise Lines","Semester":2,"Batch":"A","Roll Number":1,"Full name":"Rohan Bhaskaran"},{"Program":"Cruise Lines","Semester":2,"Batch":"A","Roll Number":2,"Full name":"Nayan Bhoir"},{"Program":"Cruise Lines","Semester":2,"Batch":"A","Roll Number":3,"Full name":"Prathamesh Bhopi"},{"Program":"Cruise Lines","Semester":2,"Batch":"A","Roll Number":4,"Full name":"Shekhar Dongardive"},{"Program":"Cruise Lines","Semester":2,"Batch":"A","Roll Number":5,"Full name":"Ujwal Dahake"},{"Program":"Cruise Lines","Semester":2,"Batch":"A","Roll Number":6,"Full name":"Harshita Bhutal"},{"Program":"Cruise Lines","Semester":2,"Batch":"A","Roll Number":7,"Full name":"Umesh Mohite"},{"Program":"Cruise Lines","Semester":2,"Batch":"A","Roll Number":8,"Full name":"Siddharth Jagtap"},{"Program":"Cruise Lines","Semester":2,"Batch":"A","Roll Number":9,"Full name":"Raj Patil"},{"Program":"Cruise Lines","Semester":2,"Batch":"A","Roll Number":10,"Full name":"Sama Sonawale"},{"Program":"Cruise Lines","Semester":2,"Batch":"A","Roll Number":11,"Full name":"Arshad Sharif"},{"Program":"Cruise Lines","Semester":2,"Batch":"A","Roll Number":12,"Full name":"Ganesh Patel"},{"Program":"CS","Semester":2,"Batch":"A","Roll Number":1,"Full name":"Aayush Kelaskar"},{"Program":"CS","Semester":2,"Batch":"A","Roll Number":2,"Full name":"Amogh Pahurkar"},{"Program":"CS","Semester":2,"Batch":"A","Roll Number":3,"Full name":"Aryan Rajesh"},{"Program":"CS","Semester":2,"Batch":"A","Roll Number":4,"Full name":"Atharva Bharati"},{"Program":"CS","Semester":2,"Batch":"A","Roll Number":5,"Full name":"Taslima Biswas"},{"Program":"CS","Semester":2,"Batch":"A","Roll Number":6,"Full name":"Laksh Chauhan"},{"Program":"CS","Semester":2,"Batch":"A","Roll Number":7,"Full name":"Deepak Dawda"},{"Program":"CS","Semester":2,"Batch":"A","Roll Number":8,"Full name":"Shivam Duduskar"},{"Program":"CS","Semester":2,"Batch":"A","Roll Number":9,"Full name":"Lysa Fernandes"},{"Program":"CS","Semester":2,"Batch":"A","Roll Number":10,"Full name":"Vedant Gaur"},{"Program":"CS","Semester":2,"Batch":"A","Roll Number":12,"Full name":"Harshal Sakore"},{"Program":"CS","Semester":2,"Batch":"A","Roll Number":13,"Full name":"Mayuresh Kandalgaonkar"},{"Program":"CS","Semester":2,"Batch":"A","Roll Number":14,"Full name":"Kanishq Arora"},{"Program":"CS","Semester":2,"Batch":"A","Roll Number":15,"Full name":"Tanvi Kanojiya"},{"Program":"CS","Semester":2,"Batch":"A","Roll Number":16,"Full name":"Spandan Koli"},{"Program":"CS","Semester":2,"Batch":"A","Roll Number":17,"Full name":"Ann Kuriakose"},{"Program":"CS","Semester":2,"Batch":"A","Roll Number":18,"Full name":"Chaitrali Limje"},{"Program":"CS","Semester":2,"Batch":"A","Roll Number":20,"Full name":"Insiya Maimoon"},{"Program":"CS","Semester":2,"Batch":"B","Roll Number":21,"Full name":"Vedant More"},{"Program":"CS","Semester":2,"Batch":"B","Roll Number":22,"Full name":"Samiksha Muluk"},{"Program":"CS","Semester":2,"Batch":"B","Roll Number":23,"Full name":"Swara Naikawadi"},{"Program":"CS","Semester":2,"Batch":"B","Roll Number":24,"Full name":"Prajakta Pachpute"},{"Program":"CS","Semester":2,"Batch":"B","Roll Number":25,"Full name":"Kinjal Patil"},{"Program":"CS","Semester":2,"Batch":"B","Roll Number":26,"Full name":"Arni Pawar"},{"Program":"CS","Semester":2,"Batch":"B","Roll Number":27,"Full name":"Svanik Rotkar"},{"Program":"CS","Semester":2,"Batch":"B","Roll Number":28,"Full name":"Sasha Ferrao"},{"Program":"CS","Semester":2,"Batch":"B","Roll Number":29,"Full name":"Shaikh Suleman"},{"Program":"CS","Semester":2,"Batch":"B","Roll Number":30,"Full name":"Shaili Singh"},{"Program":"CS","Semester":2,"Batch":"B","Roll Number":31,"Full name":"Yash Shinde"},{"Program":"CS","Semester":2,"Batch":"B","Roll Number":32,"Full name":"Aarav Singh"},{"Program":"CS","Semester":2,"Batch":"B","Roll Number":33,"Full name":"Angelina Srivastava"},{"Program":"CS","Semester":2,"Batch":"B","Roll Number":34,"Full name":"Swayam Talegaonkar"},{"Program":"CS","Semester":2,"Batch":"B","Roll Number":35,"Full name":"Atharva Thakur"},{"Program":"CS","Semester":2,"Batch":"B","Roll Number":36,"Full name":"Soham Pardeshi"},{"Program":"CS","Semester":2,"Batch":"B","Roll Number":37,"Full name":"Parth Thorat"},{"Program":"CS","Semester":2,"Batch":"B","Roll Number":38,"Full name":"Tejashri Ubale"},{"Program":"CS","Semester":2,"Batch":"B","Roll Number":40,"Full name":"Zainab Abbasi"},{"Program":"CS","Semester":2,"Batch":"B","Roll Number":41,"Full name":"Harekrishna Manna"},{"Program":"CS","Semester":2,"Batch":"B","Roll Number":42,"Full name":"Manav Sethy"},{"Program":"CS","Semester":2,"Batch":"B","Roll Number":43,"Full name":"Trisha Agarwal"},{"Program":"Dip Bak","Semester":2,"Batch":"A","Roll Number":1,"Full name":"Ashlesha Kasbe"},{"Program":"Dip Bak","Semester":2,"Batch":"A","Roll Number":2,"Full name":"Siddhu Bhatgeri"},{"Program":"Dip Bak","Semester":2,"Batch":"A","Roll Number":3,"Full name":"Janvi Patel"},{"Program":"Dip Bak","Semester":2,"Batch":"A","Roll Number":4,"Full name":"Aboli Kamat"},{"Program":"Dip Bak","Semester":2,"Batch":"A","Roll Number":5,"Full name":"Sanchi Kamble"},{"Program":"Dip Bak","Semester":2,"Batch":"A","Roll Number":6,"Full name":"Arman Kesarkar"},{"Program":"Dip Bak","Semester":2,"Batch":"A","Roll Number":7,"Full name":"Alpana LAD"},{"Program":"Dip Bak","Semester":2,"Batch":"A","Roll Number":8,"Full name":"Lakshay Agarwal"},{"Program":"Dip Bak","Semester":2,"Batch":"A","Roll Number":9,"Full name":"Yugant Mahtoliya"},{"Program":"Dip Bak","Semester":2,"Batch":"A","Roll Number":10,"Full name":"Mohammed Fuzail Sarang"},{"Program":"Dip Bak","Semester":2,"Batch":"A","Roll Number":11,"Full name":"Anushka More"},{"Program":"Dip Bak","Semester":2,"Batch":"A","Roll Number":12,"Full name":"Anand Nishad"},{"Program":"Dip Bak","Semester":2,"Batch":"A","Roll Number":13,"Full name":"Ashwini Pantaone"},{"Program":"Dip Bak","Semester":2,"Batch":"A","Roll Number":14,"Full name":"Pooja Sable"},{"Program":"Dip Bak","Semester":2,"Batch":"A","Roll Number":15,"Full name":"Alok Raj"},{"Program":"Dip Bak","Semester":2,"Batch":"A","Roll Number":16,"Full name":"Aryan Shinde"},{"Program":"Dip Bak","Semester":2,"Batch":"A","Roll Number":17,"Full name":"Diksha Thakur"},{"Program":"Dip Bak","Semester":2,"Batch":"A","Roll Number":18,"Full name":"Vivek Gadhari"},{"Program":"Dip Bak","Semester":2,"Batch":"A","Roll Number":19,"Full name":"Yash Kalda"},{"Program":"Dip Bak","Semester":2,"Batch":"A","Roll Number":20,"Full name":"Disha Keluskar"},{"Program":"Dip Bak","Semester":2,"Batch":"A","Roll Number":21,"Full name":"Sonali Singh"},{"Program":"Dip Bak","Semester":2,"Batch":"A","Roll Number":22,"Full name":"Manish Khaire"},{"Program":"Dip Bak","Semester":2,"Batch":"A","Roll Number":23,"Full name":"Rutuja Mavale"},{"Program":"Dip Bak","Semester":2,"Batch":"A","Roll Number":24,"Full name":"Aneet Banga"},{"Program":"Dip HTS","Semester":2,"Batch":"A","Roll Number":1,"Full name":"Aman Pritam"},{"Program":"Dip HTS","Semester":2,"Batch":"A","Roll Number":2,"Full name":"Anuj Parte"},{"Program":"Dip HTS","Semester":2,"Batch":"A","Roll Number":3,"Full name":"Charan Aswale"},{"Program":"Dip HTS","Semester":2,"Batch":"A","Roll Number":4,"Full name":"Azhan Khan"},{"Program":"Dip HTS","Semester":2,"Batch":"A","Roll Number":5,"Full name":"Rohit Kamble"},{"Program":"Dip HTS","Semester":2,"Batch":"A","Roll Number":6,"Full name":"Hrishikesh Khawale"},{"Program":"Dip HTS","Semester":2,"Batch":"A","Roll Number":7,"Full name":"Sahil Malik"},{"Program":"Dip HTS","Semester":2,"Batch":"A","Roll Number":8,"Full name":"Shruti Nagre"},{"Program":"Dip HTS","Semester":2,"Batch":"A","Roll Number":9,"Full name":"Arjun Nair"},{"Program":"Dip HTS","Semester":2,"Batch":"A","Roll Number":10,"Full name":"Pranay Pagar"},{"Program":"Dip HTS","Semester":2,"Batch":"A","Roll Number":11,"Full name":"Kartik Papnoi"},{"Program":"Dip HTS","Semester":2,"Batch":"A","Roll Number":12,"Full name":"Aryan Pardeshi"},{"Program":"Dip HTS","Semester":2,"Batch":"A","Roll Number":14,"Full name":"Anjum Shaikh"},{"Program":"Dip HTS","Semester":2,"Batch":"A","Roll Number":15,"Full name":"Ayaan Shaikh"},{"Program":"Dip HTS","Semester":2,"Batch":"A","Roll Number":16,"Full name":"Aayush Thakur"},{"Program":"Dip HTS","Semester":2,"Batch":"A","Roll Number":17,"Full name":"Tanvi Thakur"},{"Program":"Dip HTS","Semester":2,"Batch":"A","Roll Number":18,"Full name":"Gaurav Gole"},{"Program":"Dip HTS","Semester":2,"Batch":"A","Roll Number":19,"Full name":"Manushree Sambodhi"},{"Program":"Dip HTS","Semester":2,"Batch":"A","Roll Number":20,"Full name":"Sanskar Rewale"},{"Program":"HS","Semester":2,"Batch":"A","Roll Number":1,"Full name":"Piyusha Ahirrao"},{"Program":"HS","Semester":2,"Batch":"A","Roll Number":2,"Full name":"Rajat Keer"},{"Program":"HS","Semester":2,"Batch":"A","Roll Number":3,"Full name":"Anmol Agrawal"},{"Program":"HS","Semester":2,"Batch":"A","Roll Number":4,"Full name":"Bhakti Bhoir"},{"Program":"HS","Semester":2,"Batch":"A","Roll Number":5,"Full name":"Anisha Bhosale"},{"Program":"HS","Semester":2,"Batch":"A","Roll Number":6,"Full name":"Aditya Borhade"},{"Program":"HS","Semester":2,"Batch":"A","Roll Number":7,"Full name":"Atharv Chavan"},{"Program":"HS","Semester":2,"Batch":"A","Roll Number":8,"Full name":"Chhavi Lunkad"},{"Program":"HS","Semester":2,"Batch":"A","Roll Number":9,"Full name":"Rajesh Das"},{"Program":"HS","Semester":2,"Batch":"A","Roll Number":10,"Full name":"Daksh Dethe"},{"Program":"HS","Semester":2,"Batch":"A","Roll Number":11,"Full name":"Chaitanya Dhere"},{"Program":"HS","Semester":2,"Batch":"A","Roll Number":12,"Full name":"Soham Galande"},{"Program":"HS","Semester":2,"Batch":"A","Roll Number":13,"Full name":"Smitesh Ghangale"},{"Program":"HS","Semester":2,"Batch":"A","Roll Number":14,"Full name":"Yash Ghule"},{"Program":"HS","Semester":2,"Batch":"A","Roll Number":15,"Full name":"Bhoomika Gupta"},{"Program":"HS","Semester":2,"Batch":"A","Roll Number":16,"Full name":"Harsh Kadam"},{"Program":"HS","Semester":2,"Batch":"A","Roll Number":17,"Full name":"Prem Kamble"},{"Program":"HS","Semester":2,"Batch":"A","Roll Number":18,"Full name":"Raj Kambale"},{"Program":"HS","Semester":2,"Batch":"A","Roll Number":19,"Full name":"Soham Kandulwar"},{"Program":"HS","Semester":2,"Batch":"A","Roll Number":20,"Full name":"Gandharv Kate"},{"Program":"HS","Semester":2,"Batch":"A","Roll Number":21,"Full name":"Mizan Kazi"},{"Program":"HS","Semester":2,"Batch":"A","Roll Number":22,"Full name":"Prathamesh Khairnar"},{"Program":"HS","Semester":2,"Batch":"A","Roll Number":23,"Full name":"Darshita Koli"},{"Program":"HS","Semester":2,"Batch":"A","Roll Number":24,"Full name":"Shabri Konar"},{"Program":"HS","Semester":2,"Batch":"A","Roll Number":25,"Full name":"Kaustubh Mhatre"},{"Program":"HS","Semester":2,"Batch":"B","Roll Number":26,"Full name":"Usman Ansari"},{"Program":"HS","Semester":2,"Batch":"B","Roll Number":27,"Full name":"Nadiga Reddy"},{"Program":"HS","Semester":2,"Batch":"B","Roll Number":28,"Full name":"Tanishka Nagare"},{"Program":"HS","Semester":2,"Batch":"B","Roll Number":29,"Full name":"Kavya Thakur"},{"Program":"HS","Semester":2,"Batch":"B","Roll Number":30,"Full name":"Utkarsh Pardhi"},{"Program":"HS","Semester":2,"Batch":"B","Roll Number":31,"Full name":"Arpit Hedukar"},{"Program":"HS","Semester":2,"Batch":"B","Roll Number":32,"Full name":"Nidhi Patil"},{"Program":"HS","Semester":2,"Batch":"B","Roll Number":33,"Full name":"Sadhana Patil"},{"Program":"HS","Semester":2,"Batch":"B","Roll Number":34,"Full name":"Shreyash Patil"},{"Program":"HS","Semester":2,"Batch":"B","Roll Number":35,"Full name":"Sneha Patil"},{"Program":"HS","Semester":2,"Batch":"B","Roll Number":36,"Full name":"Chinmay Pawase"},{"Program":"HS","Semester":2,"Batch":"B","Roll Number":37,"Full name":"Abhijeet Sahani"},{"Program":"HS","Semester":2,"Batch":"B","Roll Number":38,"Full name":"Soham Pawar"},{"Program":"HS","Semester":2,"Batch":"B","Roll Number":39,"Full name":"Jaish Sharma"},{"Program":"HS","Semester":2,"Batch":"B","Roll Number":40,"Full name":"Piyush Shinde"},{"Program":"HS","Semester":2,"Batch":"B","Roll Number":41,"Full name":"Shubh Bansal"},{"Program":"HS","Semester":2,"Batch":"B","Roll Number":42,"Full name":"Sujit Prasad"},{"Program":"HS","Semester":2,"Batch":"B","Roll Number":43,"Full name":"Pragati Sonar"},{"Program":"HS","Semester":2,"Batch":"B","Roll Number":44,"Full name":"Rupali Sonawane"},{"Program":"HS","Semester":2,"Batch":"B","Roll Number":45,"Full name":"Mokshad Suryavanshi"},{"Program":"HS","Semester":2,"Batch":"B","Roll Number":46,"Full name":"Sakshi Ubale"},{"Program":"HS","Semester":2,"Batch":"B","Roll Number":47,"Full name":"Vardaan Shetty"},{"Program":"HS","Semester":2,"Batch":"B","Roll Number":48,"Full name":"Namit Wadvat"},{"Program":"HS","Semester":2,"Batch":"B","Roll Number":49,"Full name":"Vikramveer Sarna"},{"Program":"M.Sc.","Semester":2,"Batch":"A","Roll Number":1,"Full name":"Tanvi Divekar"},{"Program":"M.Sc.","Semester":2,"Batch":"A","Roll Number":2,"Full name":"Jui Gulare"},{"Program":"M.Sc.","Semester":2,"Batch":"A","Roll Number":3,"Full name":"Shruti Jadhav"},{"Program":"M.Sc.","Semester":2,"Batch":"A","Roll Number":4,"Full name":"Niranjana Nath"},{"Program":"M.Sc.","Semester":2,"Batch":"A","Roll Number":5,"Full name":"Sancheeta Mandal"},{"Program":"M.Sc.","Semester":2,"Batch":"A","Roll Number":6,"Full name":"Kaustubh Yashwante"},{"Program":"Cruise Lines","Semester":4,"Batch":"A","Roll Number":1,"Full name":"Aayush Patil"},{"Program":"Cruise Lines","Semester":4,"Batch":"A","Roll Number":2,"Full name":"Soumyanath Banerjee"},{"Program":"Cruise Lines","Semester":4,"Batch":"A","Roll Number":3,"Full name":"Pawan Chhimwal"},{"Program":"CS","Semester":4,"Batch":"A","Roll Number":1,"Full name":"Amrit Passi"},{"Program":"CS","Semester":4,"Batch":"A","Roll Number":2,"Full name":"Shaurya Bhosale"},{"Program":"CS","Semester":4,"Batch":"A","Roll Number":3,"Full name":"Arya Gurav"},{"Program":"CS","Semester":4,"Batch":"A","Roll Number":5,"Full name":"Ruchir Kadam"},{"Program":"CS","Semester":4,"Batch":"A","Roll Number":6,"Full name":"Purva Kalambe"},{"Program":"CS","Semester":4,"Batch":"A","Roll Number":7,"Full name":"Janhvi Manchekar"},{"Program":"CS","Semester":4,"Batch":"A","Roll Number":8,"Full name":"Shrawni Mhatre"},{"Program":"CS","Semester":4,"Batch":"A","Roll Number":9,"Full name":"Janani Mudaliar"},{"Program":"CS","Semester":4,"Batch":"A","Roll Number":10,"Full name":"Shreya Mukerjee"},{"Program":"CS","Semester":4,"Batch":"A","Roll Number":11,"Full name":"Ayush Palwankar"},{"Program":"CS","Semester":4,"Batch":"A","Roll Number":12,"Full name":"Rakshita Patil"},{"Program":"CS","Semester":4,"Batch":"A","Roll Number":14,"Full name":"Pranav Patel"},{"Program":"CS","Semester":4,"Batch":"A","Roll Number":16,"Full name":"Vedika Sakpal"},{"Program":"CS","Semester":4,"Batch":"A","Roll Number":17,"Full name":"Saabiq Sayed"},{"Program":"CS","Semester":4,"Batch":"A","Roll Number":19,"Full name":"Aryan Shinde"},{"Program":"CS","Semester":4,"Batch":"A","Roll Number":20,"Full name":"Shlok Mumbaikar"},{"Program":"CS","Semester":4,"Batch":"A","Roll Number":22,"Full name":"Rudra Zendekar"},{"Program":"CS","Semester":4,"Batch":"A","Roll Number":23,"Full name":"Uthkarsha Ranavare"},{"Program":"CS","Semester":4,"Batch":"A","Roll Number":24,"Full name":"Komal Owalekar"},{"Program":"CS","Semester":4,"Batch":"A","Roll Number":25,"Full name":"Ankit Upasham"},{"Program":"CS","Semester":4,"Batch":"A","Roll Number":26,"Full name":"Fatema Chhagala"},{"Program":"HS","Semester":4,"Batch":"A","Roll Number":1,"Full name":"Nakshatra Shete"},{"Program":"HS","Semester":4,"Batch":"A","Roll Number":2,"Full name":"Abhirv Nair"},{"Program":"HS","Semester":4,"Batch":"A","Roll Number":3,"Full name":"Apoorva Rane"},{"Program":"HS","Semester":4,"Batch":"A","Roll Number":4,"Full name":"Aryan Waghmare"},{"Program":"HS","Semester":4,"Batch":"A","Roll Number":5,"Full name":"Advait Basrur"},{"Program":"HS","Semester":4,"Batch":"A","Roll Number":6,"Full name":"Krishnaraj Chavan"},{"Program":"HS","Semester":4,"Batch":"A","Roll Number":7,"Full name":"Mitali Chawla"},{"Program":"HS","Semester":4,"Batch":"A","Roll Number":8,"Full name":"Aryan Chewale"},{"Program":"HS","Semester":4,"Batch":"A","Roll Number":9,"Full name":"Devanshu  Chimane"},{"Program":"HS","Semester":4,"Batch":"A","Roll Number":10,"Full name":"Trupti Dhanawade"},{"Program":"HS","Semester":4,"Batch":"A","Roll Number":11,"Full name":"Labhansh Dhawde"},{"Program":"HS","Semester":4,"Batch":"A","Roll Number":12,"Full name":"Aditya Gaikwad"},{"Program":"HS","Semester":4,"Batch":"A","Roll Number":13,"Full name":"Nishant Jawale"},{"Program":"HS","Semester":4,"Batch":"A","Roll Number":14,"Full name":"Dreshti Kale"},{"Program":"HS","Semester":4,"Batch":"A","Roll Number":16,"Full name":"Riddhi Keluskar"},{"Program":"HS","Semester":4,"Batch":"A","Roll Number":17,"Full name":"Saba Khalife"},{"Program":"HS","Semester":4,"Batch":"A","Roll Number":18,"Full name":"Mohammed Khan"},{"Program":"HS","Semester":4,"Batch":"A","Roll Number":19,"Full name":"Osaid Khan"},{"Program":"HS","Semester":4,"Batch":"A","Roll Number":21,"Full name":"Riya Koli"},{"Program":"HS","Semester":4,"Batch":"A","Roll Number":22,"Full name":"Vishwesh Langhi"},{"Program":"HS","Semester":4,"Batch":"A","Roll Number":23,"Full name":"Grishma Lavekar"},{"Program":"HS","Semester":4,"Batch":"A","Roll Number":24,"Full name":"Diya Maity"},{"Program":"HS","Semester":4,"Batch":"A","Roll Number":25,"Full name":"Vikramaditya Lodaya"},{"Program":"HS","Semester":4,"Batch":"A","Roll Number":26,"Full name":"Jasmeet Singh Matharu"},{"Program":"HS","Semester":4,"Batch":"A","Roll Number":28,"Full name":"Mansi Mhatre"},{"Program":"HS","Semester":4,"Batch":"A","Roll Number":29,"Full name":"Vedika Mhatre"},{"Program":"HS","Semester":4,"Batch":"A","Roll Number":30,"Full name":"Abhishek More"},{"Program":"HS","Semester":4,"Batch":"A","Roll Number":31,"Full name":"Aditi More"},{"Program":"HS","Semester":4,"Batch":"A","Roll Number":32,"Full name":"Zahid Naik"},{"Program":"HS","Semester":4,"Batch":"A","Roll Number":33,"Full name":"Aastha Pandey"},{"Program":"HS","Semester":4,"Batch":"A","Roll Number":34,"Full name":"Dhruv Patel"},{"Program":"HS","Semester":4,"Batch":"A","Roll Number":35,"Full name":"Ayush Patil"},{"Program":"HS","Semester":4,"Batch":"B","Roll Number":36,"Full name":"Krish Patil"},{"Program":"HS","Semester":4,"Batch":"B","Roll Number":37,"Full name":"Tanishq Patil"},{"Program":"HS","Semester":4,"Batch":"B","Roll Number":38,"Full name":"Vaishnav Patil"},{"Program":"HS","Semester":4,"Batch":"B","Roll Number":39,"Full name":"Parth Patkar"},{"Program":"HS","Semester":4,"Batch":"B","Roll Number":40,"Full name":"Yashraj Poojari"},{"Program":"HS","Semester":4,"Batch":"B","Roll Number":42,"Full name":"Priyanshu Yadav"},{"Program":"HS","Semester":4,"Batch":"B","Roll Number":43,"Full name":"Purvi Motihar"},{"Program":"HS","Semester":4,"Batch":"B","Roll Number":45,"Full name":"Krushank Raut"},{"Program":"HS","Semester":4,"Batch":"B","Roll Number":46,"Full name":"Sandesh Raut"},{"Program":"HS","Semester":4,"Batch":"B","Roll Number":48,"Full name":"Rajlaxmi Sagar"},{"Program":"HS","Semester":4,"Batch":"B","Roll Number":49,"Full name":"Aniket Salkar"},{"Program":"HS","Semester":4,"Batch":"B","Roll Number":51,"Full name":"Sasmit Shetty"},{"Program":"HS","Semester":4,"Batch":"B","Roll Number":53,"Full name":"Hemant Singh"},{"Program":"HS","Semester":4,"Batch":"B","Roll Number":54,"Full name":"Shrey Singh"},{"Program":"HS","Semester":4,"Batch":"B","Roll Number":55,"Full name":"Ruchir Tandel"},{"Program":"HS","Semester":4,"Batch":"B","Roll Number":56,"Full name":"Sneha Thombare"},{"Program":"HS","Semester":4,"Batch":"B","Roll Number":57,"Full name":"Usman Hussain"},{"Program":"HS","Semester":4,"Batch":"B","Roll Number":58,"Full name":"Vaishnavi Lohakare"},{"Program":"HS","Semester":4,"Batch":"B","Roll Number":59,"Full name":"Parag Kotak"},{"Program":"HS","Semester":4,"Batch":"B","Roll Number":60,"Full name":"Soham Vaity"},{"Program":"HS","Semester":4,"Batch":"B","Roll Number":61,"Full name":"Stuti Vats"},{"Program":"HS","Semester":4,"Batch":"B","Roll Number":62,"Full name":"Krishna Yadav"},{"Program":"HS","Semester":4,"Batch":"B","Roll Number":63,"Full name":"Vaishnavi Yadav"},{"Program":"HS","Semester":4,"Batch":"B","Roll Number":64,"Full name":"Priyanka Ghule"},{"Program":"HS","Semester":4,"Batch":"B","Roll Number":65,"Full name":"Nishi Anand"},{"Program":"HS","Semester":4,"Batch":"B","Roll Number":66,"Full name":"Aadesh Ghule"},{"Program":"HS","Semester":4,"Batch":"B","Roll Number":67,"Full name":"Yash Wagh"},{"Program":"HS","Semester":4,"Batch":"B","Roll Number":68,"Full name":"Anjali Halgare"},{"Program":"HS","Semester":4,"Batch":"B","Roll Number":69,"Full name":"Rajratna Mohite"},{"Program":"HS","Semester":4,"Batch":"B","Roll Number":70,"Full name":"Adway Bavalekar"}];
+
+const selected = new Set();
+
+function progClass(p) {
+  const map = {"Cabin Crew":"prog-cabin","Cruise Lines":"prog-cruise","CS":"prog-cs","Dip Bak":"prog-dipbak","Dip HTS":"prog-diphts","HS":"prog-hs","M.Sc.":"prog-msc"};
+  return map[p] || "prog-hs";
+}
+
+function batchClass(b) { return b === "A" ? "batch-a" : "batch-b"; }
+
+function studentKey(s) { return `${s.Program}|${s.Semester}|${s.Batch}|${s["Roll Number"]}`; }
+
+// Populate filters
+function initFilters() {
+  const programs = [...new Set(STUDENTS.map(s => s.Program))].sort();
+  const semesters = [...new Set(STUDENTS.map(s => s.Semester))].sort((a,b)=>a-b);
+  const batches = [...new Set(STUDENTS.map(s => s.Batch))].sort();
+
+  programs.forEach(p => {
+    document.getElementById('filter-program').innerHTML += `<option value="${p}">${p}</option>`;
+  });
+  semesters.forEach(s => {
+    document.getElementById('filter-semester').innerHTML += `<option value="${s}">Semester ${s}</option>`;
+  });
+  batches.forEach(b => {
+    document.getElementById('filter-batch').innerHTML += `<option value="${b}">Batch ${b}</option>`;
+  });
+}
+
+function getFiltered() {
+  const prog = document.getElementById('filter-program').value;
+  const sem = document.getElementById('filter-semester').value;
+  const batch = document.getElementById('filter-batch').value;
+  const search = document.getElementById('filter-search').value.toLowerCase().trim();
+
+  return STUDENTS.filter(s => {
+    if (prog && s.Program !== prog) return false;
+    if (sem && s.Semester != sem) return false;
+    if (batch && s.Batch !== batch) return false;
+    if (search && !s["Full name"].toLowerCase().includes(search)) return false;
+    return true;
+  });
+}
+
+function renderTable() {
+  const filtered = getFiltered();
+  const tbody = document.getElementById('table-body');
+  tbody.innerHTML = '';
+
+  document.getElementById('visible-count').textContent = filtered.length;
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" class="no-results">No students match your filters.</td></tr>`;
+    document.getElementById('select-all-visible').checked = false;
+    return;
+  }
+
+  filtered.forEach(s => {
+    const key = studentKey(s);
+    const isChecked = selected.has(key);
+    const tr = document.createElement('tr');
+    if (isChecked) tr.classList.add('selected-row');
+    tr.innerHTML = `
+      <td><span class="program-badge ${progClass(s.Program)}">${s.Program}</span></td>
+      <td>${s.Semester}</td>
+      <td><span class="batch-badge ${batchClass(s.Batch)}">${s.Batch}</span></td>
+      <td>${s["Roll Number"]}</td>
+      <td>${s["Full name"]}</td>
+      <td><input type="checkbox" data-key="${key}" ${isChecked ? 'checked' : ''} onchange="toggleStudent(this)" /></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  const allChecked = filtered.every(s => selected.has(studentKey(s)));
+  document.getElementById('select-all-visible').checked = allChecked && filtered.length > 0;
+
+  updateUI();
+}
+
+function toggleStudent(cb) {
+  const key = cb.dataset.key;
+  if (cb.checked) selected.add(key);
+  else selected.delete(key);
+  const tr = cb.closest('tr');
+  tr.classList.toggle('selected-row', cb.checked);
+  updateUI();
+  // Update select-all state
+  const filtered = getFiltered();
+  document.getElementById('select-all-visible').checked = filtered.every(s => selected.has(studentKey(s)));
+}
+
+function toggleAllVisible(checked) {
+  const filtered = getFiltered();
+  filtered.forEach(s => {
+    const key = studentKey(s);
+    if (checked) selected.add(key);
+    else selected.delete(key);
+  });
+  renderTable();
+}
+
+function updateUI() {
+  const count = selected.size;
+  document.getElementById('sel-count-badge').textContent = `${count} selected`;
+  document.getElementById('done-btn').disabled = count === 0;
+}
+
+function clearFilters() {
+  document.getElementById('filter-program').value = '';
+  document.getElementById('filter-semester').value = '';
+  document.getElementById('filter-batch').value = '';
+  document.getElementById('filter-search').value = '';
+  renderTable();
+}
+
+function clearSelection() {
+  selected.clear();
+  renderTable();
+}
+
+function showResults() {
+  const selectedStudents = STUDENTS.filter(s => selected.has(studentKey(s)));
+  const tbody = document.getElementById('results-body');
+  tbody.innerHTML = '';
+
+  selectedStudents.forEach((s, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${i + 1}</td>
+      <td><span class="program-badge ${progClass(s.Program)}">${s.Program}</span></td>
+      <td>${s.Semester}</td>
+      <td><span class="batch-badge ${batchClass(s.Batch)}">${s.Batch}</span></td>
+      <td>${s["Roll Number"]}</td>
+      <td>${s["Full name"]}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  document.getElementById('results-count-badge').textContent = `${selectedStudents.length} student${selectedStudents.length !== 1 ? 's' : ''}`;
+  document.getElementById('selection-screen').style.display = 'none';
+  document.getElementById('results-screen').style.display = 'block';
+  window.scrollTo(0, 0);
+}
+
+function goBack() {
+  document.getElementById('results-screen').style.display = 'none';
+  document.getElementById('selection-screen').style.display = 'block';
+  window.scrollTo(0, 0);
+}
+
+function exportToExcel() {
+  const selectedStudents = STUDENTS.filter(s => selected.has(studentKey(s)));
+
+  const wsData = [["Sr. No.", "Program", "Semester", "Batch", "Roll Number", "Full Name"]];
+  selectedStudents.forEach((s, i) => {
+    wsData.push([i + 1, s.Program, s.Semester, s.Batch, s["Roll Number"], s["Full name"]]);
+  });
+
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(wsData);
+
+  ws['!cols'] = [
+    {wch: 8}, {wch: 16}, {wch: 10}, {wch: 8}, {wch: 12}, {wch: 28}
+  ];
+
+  XLSX.utils.book_append_sheet(wb, ws, "Selected Students");
+  XLSX.writeFile(wb, "Selected_Students.xlsx");
+}
+
+// Event listeners for filters
+['filter-program','filter-semester','filter-batch'].forEach(id => {
+  document.getElementById(id).addEventListener('change', renderTable);
+});
+document.getElementById('filter-search').addEventListener('input', renderTable);
+
+// Init
+initFilters();
+renderTable();
+</script>
+
+</body>
+</html>
